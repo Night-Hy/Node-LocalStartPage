@@ -1,0 +1,16 @@
+{
+  "bookmarks": [
+    {
+      "id": 1,
+      "name": "Github",
+      "url": "http://www.github.com",
+      "order": 0
+    },
+    {
+      "id": 2,
+      "name": "BiliBili",
+      "url": "http://www.bilibili.com",
+      "order": 1
+    }
+  ]
+}

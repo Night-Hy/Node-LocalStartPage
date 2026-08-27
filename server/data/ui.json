@@ -1,0 +1,13 @@
+{
+  "background": {
+    "type": "local",
+    "path": "/img/backgrounds/bg-1787831208611.png",
+    "blur": 0,
+    "brightness": 1
+  },
+  "clock": {
+    "format": "24h",
+    "showSeconds": false,
+    "showDate": true
+  }
+}

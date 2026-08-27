@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>起始页</title>
+    <link rel="shortcut icon" href="./img/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="./css/base.css">
+    <link rel="stylesheet" href="./css/search.css">
+    <link rel="stylesheet" href="./css/panels.css">
+    <link rel="stylesheet" href="./css/dialogs.css">
+    <script type="module" src="./js/app.js"></script>
+</head>
+
+<body>
+    <!-- 背景层 -->
+    <div class="bg"></div>
+    <!-- 遮罩层 -->
+    <div class="bg-overlay"></div>
+    <!-- 导航条 设置 -->
+    <nav class="setting">
+        <button class="icon-btn" id="bgSettingBtn" title="更换背景">
+            <svg class="icon" width="16" height="16" aria-hidden="true">
+                <use href="./img/icons.svg#image"></use>
+            </svg>
+        </button>
+        <button class="icon-btn" id="appSettingBtn" title="设置">
+            <svg class="icon" width="16" height="16" aria-hidden="true">
+                <use href="./img/icons.svg#settings"></use>
+            </svg>
+        </button>
+    </nav>
+    <!-- 主要内容层 -->
+    <main class="main">
+        <!-- 顶部 日期与时间 -->
+        <header class="header">
+            <h1 class="clock" id="clock">--:--</h1>
+            <span class="date" id="date">---- 年 - 月 - 日 · 星期一</span>
+        </header>
+        <!-- 搜索框 -->
+        <section class="search-area">
+            <div class="search-box">
+                <!-- 搜索引擎按钮与引擎选择菜单 -->
+                <div class="engine-wrap">
+                    <!-- 引擎按钮 -->
+                    <button class="engine-btn" id="engineBtn" title="切换搜索引擎">
+                        <span class="engine-title" id="engineTitle">Google</span>
+                        <svg class="icon chev" width="12" height="12" aria-hidden="true">
+                            <use href="./img/icons.svg#chevron-down"></use>
+                        </svg>
+                    </button>
+                    <!-- 引擎选择菜单 -->
+                    <div class="engine-menu" id="engineMenu">
+                        <!-- <button type="button" data-engine="google">
+                            <span class="menu-title">Google</span>
+                            <span class="menu-hotkey">Alt + 1</span>
+                        </button>
+                        <button type="button" data-engine="baidu">
+                            <span class="menu-title">Baidu</span>
+                            <span class="menu-hotkey">Alt + 2</span>
+                        </button>
+                        <button type="button" data-engine="bing">
+                            <span class="menu-title">Bing</span>
+                            <span class="menu-hotkey">Alt + 3</span>
+                        </button>
+                        <button type="button" data-engine="duckduckgo">
+                            <span class="menu-title">DuckDuckGo</span>
+                            <span class="menu-hotkey">Alt + 4</span>
+                        </button> -->
+                    </div>
+                </div>
+                <!-- 搜索框 -->
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索..." autocomplete="off" />
+                <!-- 搜索按钮 -->
+                <button class="search-btn" id="searchBtn" aria-label="搜索">
+                    <svg class="icon" width="16" height="16" aria-hidden="true">
+                        <use href="./img/icons.svg#arrow-right"></use>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- 内容区域 -->
+        <section class="panels">
+            <!-- 收藏列表 -->
+            <div class="panel bookmarks">
+                <div class="panel-head">
+                    <span>书签</span>
+                    <button class="icon-btn" id="addBookmark" title="添加书签">
+                        <svg class="icon" width="15" height="15" aria-hidden="true">
+                            <use href="./img/icons.svg#plus"></use>
+                        </svg>
+                    </button>
+                </div>
+                <ul class="bookmark-list" id="bookmarkList">
+                    <!-- <li>
+                        <a href="#">
+                            <span class="dot"></span>
+                            <span class="bm-name">Github</span>
+                            <span class="bm-url">github.com</span>
+                        </a>
+                        <button class="icon-btn bookmark-delete" type="button" title="删除书签" aria-label="删除 Github 书签">
+                            <svg class="icon" width="15" height="15" aria-hidden="true">
+                                <use href="./img/icons.svg#trash"></use>
+                            </svg>
+                        </button>
+                    </li> -->
+                </ul>
+            </div>
+            <!-- 右侧 -->
+            <div class="panel-col">
+                <!-- 系统信息 -->
+                <div class="panel sysinfo">
+                    <div class="panel-head">
+                        <span>系统信息</span>
+                    </div>
+                    <ul class="sys-list">
+                        <li>
+                            <div class="sys-row">
+                                <!-- `PID: ${process.pid} | Node ${process.version} | 已运行 ${Math.floor(process.uptime())}s` -->
+                                <span>进程</span>
+                                <em id="sysUptime">null</em>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="sys-row">
+                                <span>内存占用</span>
+                                <em id="sysMemory">0%</em>
+                            </div>
+                            <div class="sys-bar">
+                                <div class="sys-bar-fill bar-memory" id="barMemory" style="width: 1%;"></div>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="sys-row">
+                                <span>CPU 负载</span>
+                                <em id="sysCpu">0%</em>
+                            </div>
+                            <div class="sys-bar">
+                                <div class="sys-bar-fill bar-cpu" id="barCpu" style="width: 1%;"></div>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="sys-row">
+                                <span>网络</span>
+                                <em id="sysNetwork">在线 · 0ms</em>
+                            </div>
+                            <div class="sys-bar">
+                                <div class="sys-bar-fill bar-network" id="barNetwork" style="width: 1%"></div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <!-- 便签 -->
+                <div class="panel note">
+                    <div class="panel-head">
+                        <span>便签</span>
+                        <span class="hint" id="noteHint">自动保存</span>
+                    </div>
+                    <textarea class="note-input" id="noteInput" placeholder="随手记点什么..." spellcheck="false"></textarea>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- 添加书签弹窗 -->
+    <dialog class="bookmark-dialog" id="bookmarkDialog" aria-labelledby="bookmarkDialogTitle">
+        <div class="dialog-header">
+            <h2 id="bookmarkDialogTitle">添加书签</h2>
+            <button class="icon-btn dialog-close" id="closeBookmarkDialog" type="button" title="关闭" aria-label="关闭">
+                <svg class="icon" width="16" height="16" aria-hidden="true">
+                    <use href="./img/icons.svg#close"></use>
+                </svg>
+            </button>
+        </div>
+        <form id="bookmarkForm">
+            <label class="dialog-field">
+                <span>名称</span>
+                <input type="text" id="bookmarkName" placeholder="站点名称" autocomplete="off">
+            </label>
+            <label class="dialog-field">
+                <span>网址</span>
+                <input type="url" id="bookmarkUrl" placeholder="https://example.com" autocomplete="off">
+            </label>
+            <div class="dialog-actions">
+                <button class="btn-ghost" id="cancelBookmarkDialog" type="button">取消</button>
+                <button class="btn-primary" type="submit">添加</button>
+            </div>
+        </form>
+    </dialog>
+    <!-- 更换背景弹窗 -->
+    <dialog class="background-dialog" id="backgroundDialog" aria-labelledby="backgroundDialogTitle">
+        <div class="dialog-header">
+            <h2 id="backgroundDialogTitle">更换背景</h2>
+            <button class="icon-btn dialog-close" id="closeBackgroundDialog" type="button" title="关闭" aria-label="关闭">
+                <svg class="icon" width="16" height="16" aria-hidden="true">
+                    <use href="./img/icons.svg#close"></use>
+                </svg>
+            </button>
+        </div>
+        <form id="backgroundForm">
+            <label class="dialog-field">
+                <span>背景类型</span>
+                <select class="dialog-select" id="backgroundType">
+                    <option value="local">本地图片</option>
+                    <option value="remote">网络图片</option>
+                </select>
+            </label>
+            <label class="dialog-field">
+                <span>图片路径</span>
+                <input type="text" id="backgroundPath" placeholder="点击选择本地图片" autocomplete="off" readonly>
+                <input type="file" id="backgroundFile" accept="image/*" hidden>
+            </label>
+            <label class="range-field">
+                <span>模糊 <output id="backgroundBlurValue">0px</output></span>
+                <input type="range" id="backgroundBlur" min="0" max="20" step="1" value="0">
+            </label>
+            <label class="range-field">
+                <span>亮度 <output id="backgroundBrightnessValue">100%</output></span>
+                <input type="range" id="backgroundBrightness" min="0.3" max="1.5" step="0.05" value="1">
+            </label>
+            <div class="dialog-actions">
+                <button class="btn-ghost" id="cancelBackgroundDialog" type="button">取消</button>
+                <button class="btn-primary" type="submit">应用</button>
+            </div>
+        </form>
+    </dialog>
+    <!-- 页面设置弹窗 -->
+    <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsDialogTitle">
+        <div class="dialog-header">
+            <h2 id="settingsDialogTitle">页面设置</h2>
+            <button class="icon-btn dialog-close" id="closeSettingsDialog" type="button" title="关闭" aria-label="关闭">
+                <svg class="icon" width="16" height="16" aria-hidden="true">
+                    <use href="./img/icons.svg#close"></use>
+                </svg>
+            </button>
+        </div>
+        <form id="settingsForm">
+            <section class="settings-section">
+                <h3>服务器</h3>
+                <div class="settings-field-grid">
+                    <label class="dialog-field">
+                        <span>主机地址</span>
+                        <input type="text" id="settingsHost" value="localhost" autocomplete="off">
+                    </label>
+                    <label class="dialog-field">
+                        <span>端口</span>
+                        <input type="number" id="settingsPort" value="3000" min="1" max="65535">
+                    </label>
+                </div>
+            </section>
+            <section class="settings-section">
+                <h3>时钟</h3>
+                <div class="settings-field">
+                    <span class="settings-label">时间格式</span>
+                    <div class="settings-options">
+                        <label><input type="radio" name="clockFormat" value="24h" checked> <span>24 小时制</span></label>
+                        <label><input type="radio" name="clockFormat" value="12h"> <span>12 小时制</span></label>
+                    </div>
+                </div>
+                <div class="settings-field">
+                    <span class="settings-label">显示选项</span>
+                    <div class="settings-options settings-options-column">
+                        <label><input type="checkbox" id="settingsShowSeconds"> <span>显示秒数</span></label>
+                        <label><input type="checkbox" id="settingsShowDate" checked> <span>显示日期</span></label>
+                    </div>
+                </div>
+            </section>
+            <section class="settings-section">
+                <h3>搜索</h3>
+                <label class="dialog-field">
+                    <span>默认搜索引擎</span>
+                    <select class="dialog-select" id="settingsDefaultEngine">
+                        <!-- <option value="1">Google</option>
+                        <option value="2" selected>百度</option>
+                        <option value="3">Bing</option>
+                        <option value="4">DuckDuckGo</option>
+                        <option value="5">哔哩哔哩</option> -->
+                    </select>
+                </label>
+                <label class="settings-check">
+                    <input type="checkbox" id="settingsNewTab" checked>
+                    <span>在新标签页中打开搜索结果</span>
+                </label>
+                <div class="settings-field">
+                    <span class="settings-label">搜索引擎列表</span>
+                    <div class="engine-settings-list">
+                        <!-- <div><span>Google</span><small>Alt + 1</small><button class="icon-btn engine-delete"
+                                type="button" title="删除 Google" aria-label="删除 Google"><svg class="icon" width="15"
+                                    height="15" aria-hidden="true">
+                                    <use href="./img/icons.svg#trash"></use>
+                                </svg></button></div>
+                        <div><span>百度</span><small>Alt + 2</small><button class="icon-btn engine-delete" type="button"
+                                title="删除百度" aria-label="删除百度"><svg class="icon" width="15" height="15"
+                                    aria-hidden="true">
+                                    <use href="./img/icons.svg#trash"></use>
+                                </svg></button></div>
+                        <div><span>Bing</span><small>Alt + 3</small><button class="icon-btn engine-delete" type="button"
+                                title="删除 Bing" aria-label="删除 Bing"><svg class="icon" width="15" height="15"
+                                    aria-hidden="true">
+                                    <use href="./img/icons.svg#trash"></use>
+                                </svg></button></div>
+                        <div><span>DuckDuckGo</span><small>Alt + 4</small><button class="icon-btn engine-delete"
+                                type="button" title="删除 DuckDuckGo" aria-label="删除 DuckDuckGo"><svg class="icon"
+                                    width="15" height="15" aria-hidden="true">
+                                    <use href="./img/icons.svg#trash"></use>
+                                </svg></button></div>
+                        <div><span>哔哩哔哩</span><small>Alt + 5</small><button class="icon-btn engine-delete" type="button"
+                                title="删除哔哩哔哩" aria-label="删除哔哩哔哩"><svg class="icon" width="15" height="15"
+                                    aria-hidden="true">
+                                    <use href="./img/icons.svg#trash"></use>
+                                </svg></button></div> -->
+                    </div>
+                    <button class="engine-add-button" id="showEngineEditor" type="button">
+                        <svg class="icon" width="15" height="15" aria-hidden="true">
+                            <use href="./img/icons.svg#plus"></use>
+                        </svg>
+                        <span>添加新引擎</span>
+                    </button>
+                    <div class="engine-editor" id="engineEditor" hidden>
+                        <div class="engine-editor-fields">
+                            <label class="dialog-field">
+                                <span>名称</span>
+                                <input type="text" id="newEngineTitle" placeholder="例如：知乎" autocomplete="off">
+                            </label>
+                            <label class="dialog-field">
+                                <span>搜索 URL</span>
+                                <input type="url" id="newEngineUrl" placeholder="https://example.com/search?q="
+                                    autocomplete="off">
+                            </label>
+                            <label class="dialog-field engine-shortcut-field">
+                                <span>快捷键</span>
+                                <input type="text" id="newEngineShortcut" placeholder="Alt + 6" maxlength="6"
+                                    autocomplete="off">
+                            </label>
+                        </div>
+                        <div class="engine-editor-actions">
+                            <button class="btn-ghost" id="cancelEngineEditor" type="button">取消</button>
+                            <button class="btn-primary" id="saveEngineEditor" type="button">保存引擎</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <div class="dialog-actions">
+                <button class="btn-ghost" id="cancelSettingsDialog" type="button">取消</button>
+                <button class="btn-primary" type="submit">保存设置</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+
+</html>

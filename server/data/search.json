@@ -1,0 +1,42 @@
+{
+  "defaultEngine": "2",
+  "newTab": true,
+  "engines": [
+    {
+      "id": "1",
+      "title": "Google",
+      "url": "https://www.google.com/search?q=",
+      "shortcut": "Alt + 1"
+    },
+    {
+      "id": "2",
+      "title": "百度",
+      "url": "https://www.baidu.com/s?wd=",
+      "shortcut": "Alt + 2"
+    },
+    {
+      "id": "3",
+      "title": "Bing",
+      "url": "https://www.bing.com/search?q=",
+      "shortcut": "Alt + 3"
+    },
+    {
+      "id": "4",
+      "title": "DuckDuckGo",
+      "url": "https://duckduckgo.com/?q=",
+      "shortcut": "Alt + 4"
+    },
+    {
+      "id": "5",
+      "title": "哔哩哔哩",
+      "url": "https://search.bilibili.com/all?keyword=",
+      "shortcut": "Alt + 5"
+    },
+    {
+      "title": "知乎",
+      "url": "http://www.test.com/q=?",
+      "shortcut": "Alt+6",
+      "id": 6
+    }
+  ]
+}

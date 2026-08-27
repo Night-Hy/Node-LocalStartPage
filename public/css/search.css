@@ -1,0 +1,17 @@
+.search-area { display: flex; justify-content: center; position: relative; z-index: 10; }
+.search-box { display: flex; align-items: center; position: relative; width: 100%; max-width: 560px; height: 3rem; background: var(--glass-bg); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 12px; transition: border-color .2s, background .2s; }
+.engine-wrap { position: relative; height: 100%; }
+.engine-btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 100%; padding: 0 14px; border: none; border-right: 1px solid var(--border); border-radius: 12px 0 0 12px; background: transparent; color: var(--text-primary); cursor: pointer; transition: background .2s, color .2s; }
+.engine-btn:hover, .engine-btn.open { background: var(--hover-bg); }
+.engine-title { font-size: 14px; }
+.chev { opacity: .6; transition: transform .2s; }
+.engine-btn.open .chev { transform: rotate(180deg); }
+.engine-menu { position: absolute; top: calc(100% + .5rem); left: 0; z-index: 10; display: none; flex-direction: column; min-width: 200px; padding: .375rem; background: var(--glass-bg-heavy); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: .75rem; box-shadow: 0 14px 36px rgba(0, 0, 0, .28); }
+.engine-menu.show { display: flex; }
+.engine-menu button { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: 100%; padding: .625rem .75rem; border: none; border-radius: .5rem; background: transparent; color: var(--text-primary); font-size: 13px; text-align: left; cursor: pointer; transition: background .15s, color .15s; }
+.engine-menu button:hover, .engine-menu button:focus-visible { outline: none; background: var(--hover-bg); color: var(--accent); }
+.menu-title { white-space: nowrap; }
+.menu-hotkey { color: var(--text-tertiary); font-size: 11px; white-space: nowrap; }
+.search-input { flex: 1; height: 100%; padding: 0 .875rem; border: none; outline: none; background: transparent; color: var(--text-primary); font-size: .875rem; }
+.search-btn { display: flex; align-items: center; justify-content: center; width: 3rem; height: 100%; border: none; border-radius: 0 12px 12px 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.search-btn:hover { color: var(--text-primary); }
