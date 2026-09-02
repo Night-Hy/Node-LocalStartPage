@@ -1,101 +1,99 @@
 # Node-LocalStartPage
 
-一个基于 Node.js 的本地浏览器起始页（Start Page / 新标签页）。它使用纯 Node.js 编写 HTTP 服务器，零第三方依赖，以 JSON 文件作为存储，提供时钟、搜索、书签、便签、系统信息、背景设置等常用功能。
+一个基于 Node.js 的本地浏览器起始页。服务端使用 Node.js 原生 `http` 模块，前端使用原生 ES Module，数据以 JSON 文件形式保存在本地，无需数据库。
 
-## 功能特性
+## 功能
 
-- 🕐 时钟与日期：支持 12/24 小时制、秒显示、日期开关
-- 🔍 多搜索引擎：内置多个搜索引擎，支持新增/删除、默认引擎、新标签页打开、`Alt + 数字` 快捷键
-- 🔖 书签管理：添加/删除书签，以列表形式展示
-- 📝 便签：自动保存，数据持久化到 JSON
-- 🖼️ 自定义背景：支持本地图片上传或网络图片 URL，可调节模糊和亮度
-- ⚙️ 页面设置：修改服务器 host/port、时钟格式、默认搜索引擎、新标签页行为
-- 🖥️ 系统信息：显示进程 PID、Node 版本、运行时间、内存、CPU、网络状态
-- 📦 零依赖：无需 `npm install`，使用 Node.js 原生模块
-- 💾 JSON 数据存储：所有用户数据保存在 `server/data` 下，便于备份和迁移
+- 时钟与日期：支持 24 小时制 / 12 小时制，可开关秒数和日期显示；刷新会对齐秒或分钟边界，减少定时器漂移。
+- 多搜索引擎：内置多个搜索源，可新增、删除搜索引擎；可设置默认引擎和是否在新标签页打开搜索结果。
+- 快捷键录制：新增搜索引擎时可录制快捷键，并自动校验页面保留键和已占用的快捷键。
+- 搜索执行：前端拼接搜索引擎 URL 后直接跳转，不经过后端搜索接口。
+- 书签管理：支持添加和删除书签，点击书签在新标签页打开。
+- 便签：文本输入后自动保存，刷新页面后仍可恢复内容。
+- 自定义背景：本地背景从 `public/background` 图库中选择，也支持上传图片到图库或使用网络图片 URL；可调节模糊和亮度。
+- 页面设置：可修改服务器 host/port、时钟格式、默认搜索引擎、搜索打开方式。
+- 系统信息：显示进程 PID、Node 版本、内存、CPU 使用率、网络状态，并定时刷新。
+- 零依赖：项目未使用第三方运行时依赖，直接使用 Node.js 内置模块。
+- JSON 数据存储：所有业务数据保存在 `server/data` 目录，便于查看、备份和修改。
+
+## 环境要求
+
+- Node.js 22 或更高版本
 
 ## 快速开始
 
-环境要求：Node.js >= 22
+项目没有第三方依赖，不需要执行 `npm install`。
 
 ```bash
-# 克隆/进入项目目录后直接启动
 npm start
+```
 
-# 或使用开发模式（文件变更自动重启）
+开发模式（文件变更后自动重启）：
+
+```bash
 npm run dev
 ```
 
-启动后默认访问：
+启动后访问：
 
 - http://localhost:3000
-- 若 `server/data/server.json` 中的 host 配置为 `0.0.0.0`，也可通过本机局域网 IP 访问
+
+若需要局域网访问，可修改 `server/data/server.json` 中的 `host` 为 `0.0.0.0`，然后重启服务。
 
 ## 项目结构
 
-```
-Node-LocalStartPage/
-│
-├── package.json                 # 项目配置与启动脚本
-├── README.md
-│
-├── server/                      # 服务器端
-│   ├── main.js                  # 入口：读取配置 → 注册路由 → 启动服务器
-│   ├── server.js                # HTTP 服务器核心与统一错误出口
-│   ├── route.js                 # 请求路由：API 分发、静态资源、安全路径解析
-│   ├── router.js                # API 路由表：注册所有 /api/* 接口
-│   ├── mime.js                  # MIME 工具：扩展名 → Content-Type
-│   ├── filepath.js              # 路径工具：路径常量与防目录穿越
-│   ├── jsonstore.js             # JSON 通用读写：原子写、集合 CRUD、对象操作
-│   │
-│   ├── modules/                 # 业务模块
-│   │   ├── server.js            # 服务端配置业务 → data/server.json
-│   │   ├── ui.js                # 页面 UI / 背景上传业务 → data/ui.json
-│   │   ├── search.js            # 搜索业务 → data/search.json
-│   │   ├── bookmarks.js         # 书签业务 → data/bookmarks.json
-│   │   ├── notes.js             # 便签业务 → data/notes.json
-│   │   └── system.js            # 系统信息业务（运行时计算，不落盘）
-│   │
-│   └── data/                    # JSON 数据目录
-│       ├── server.json          # 服务端配置（host/port）
-│       ├── ui.json              # 页面 UI 配置（背景/时钟）
-│       ├── search.json          # 搜索配置（默认引擎/引擎列表）
-│       ├── bookmarks.json       # 书签数据
-│       └── notes.json           # 便签数据
-│
-└── public/                      # 前端静态资源
-    ├── index.html               # 起始页页面
-    ├── css/
-    │   ├── base.css             # 基础样式
-    │   ├── search.css           # 搜索框样式
-    │   ├── panels.css           # 面板样式（书签/系统信息/便签）
-    │   └── dialogs.css          # 弹窗样式
-    ├── js/
-    │   ├── app.js               # 页面操作：渲染、事件、交互
-    │   ├── api.js               # 接口调用层：统一封装 fetch
-    │   ├── dom.js               # DOM 引用统一管理
-    │   └── render.js            # 渲染函数
-    └── img/
-        ├── background.png       # 默认背景图片
-        ├── favicon.ico          # 站点图标
-        ├── icons.svg            # 图标雪碧图
-        └── backgrounds/         # 本地背景上传目录（运行时自动创建）
-```
+- `package.json`：项目配置与启动脚本。
+- `server/`：服务器端代码。
+  - `main.js`：程序入口。读取服务器配置，注册 API 路由，启动 HTTP 服务。
+  - `server.js`：创建 HTTP 服务，提供统一错误响应。
+  - `route.js`：请求入口分发。`/api/*` 请求交给 API 路由，其余路径作为静态资源处理。
+  - `router.js`：注册全部 API 路由，提供 JSON 请求体读取与统一 JSON 响应。
+  - `mime.js`：根据扩展名返回 MIME 类型。
+  - `filepath.js`：维护路径常量，并提供防目录穿越的安全路径解析。
+  - `jsonstore.js`：JSON 文件读写工具。包含原子写入、集合 CRUD、对象型配置读写。
+  - `modules/`：业务模块。
+    - `server.js`：读取和更新服务器配置。
+    - `ui.js`：读取和更新页面 UI 配置，管理本地背景图库。
+    - `search.js`：读取和更新搜索配置，管理搜索引擎。
+    - `bookmarks.js`：管理书签数据。
+    - `notes.js`：管理便签数据。
+    - `system.js`：获取运行时系统信息。
+  - `data/`：JSON 数据目录。
+    - `server.json`：服务端 host/port 配置。
+    - `ui.json`：背景和时钟配置。
+    - `search.json`：搜索配置与搜索引擎列表。
+    - `bookmarks.json`：书签数据。
+    - `notes.json`：便签内容。
+- `public/`：前端静态资源。
+  - `index.html`：起始页 HTML。
+  - `background/`：本地背景图库目录，后端上传的背景图片也保存在这里。
+  - `css/`：样式文件。
+    - `base.css`：基础样式和背景层样式。
+    - `search.css`：搜索框和搜索引擎菜单样式。
+    - `panels.css`：书签、系统信息、便签面板样式。
+    - `dialogs.css`：弹窗样式。
+  - `js/`：前端脚本。
+    - `api.js`：接口调用封装。
+    - `app.js`：页面初始化、事件绑定与交互逻辑。
+    - `dom.js`：DOM 元素引用集中管理。
+    - `render.js`：页面渲染函数。
+  - `img/`：前端基础图片资源。
+    - `background.png`：默认背景图，当未配置背景路径时作为 CSS 兜底。
+    - `favicon.ico`：站点图标。
+    - `icons.svg`：SVG 图标雪碧图。
 
-## 数据文件
-
-所有数据均为 JSON 格式，位于 `server/data/` 目录。
+## 数据文件说明
 
 ### server.json
 
 ```json
 {
-  "host": "0.0.0.0",
+  "host": "localhost",
   "port": 3000
 }
 ```
 
-> 修改 `host` / `port` 会写入配置文件，需要重启服务后生效。
+`host` 和 `port` 修改后需要重启服务才能生效。
 
 ### ui.json
 
@@ -103,7 +101,7 @@ Node-LocalStartPage/
 {
   "background": {
     "type": "local",
-    "path": "/img/backgrounds/bg-xxx.png",
+    "path": "/background/background.png",
     "blur": 0,
     "brightness": 1
   },
@@ -115,13 +113,15 @@ Node-LocalStartPage/
 }
 ```
 
-- `background.type`：`local`（本地文件）或 `remote`（网络图片）
-- `background.path`：本地路径或远程 URL
-- `background.blur`：模糊像素值
-- `background.brightness`：亮度倍率
-- `clock.format`：`24h` 或 `12h`
-- `clock.showSeconds`：是否显示秒
-- `clock.showDate`：是否显示日期
+字段说明：
+
+- `background.type`：`local` 表示本地图库图片，`remote` 表示网络图片。
+- `background.path`：`local` 类型时指向 `/background/...` 路径，`remote` 类型时为图片 URL。
+- `background.blur`：模糊像素值。
+- `background.brightness`：亮度倍率。
+- `clock.format`：`24h` 或 `12h`。
+- `clock.showSeconds`：是否显示秒。
+- `clock.showDate`：是否显示日期。
 
 ### search.json
 
@@ -139,6 +139,8 @@ Node-LocalStartPage/
   ]
 }
 ```
+
+`url` 是搜索 URL 前缀，前端会将用户关键词通过 `encodeURIComponent` 拼接在 URL 末尾。
 
 ### bookmarks.json
 
@@ -168,41 +170,74 @@ Node-LocalStartPage/
 
 ### 静态资源
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET/HEAD | `/` | 返回 `public/index.html` |
-| GET/HEAD | `/css/*` | 样式文件 |
-| GET/HEAD | `/js/*` | 前端脚本 |
-| GET/HEAD | `/img/*` | 图片、图标、SVG 等 |
-| GET/HEAD | `/favicon.ico` | 站点图标 |
+静态资源根目录为 `public`。支持 `GET` 和 `HEAD`，其他方法返回 `405`。
 
-静态资源仅支持 `GET` / `HEAD`，其他方法返回 `405`。
+- `GET /`：返回 `public/index.html`。
+- `GET /css/*`：CSS 文件。
+- `GET /js/*`：JavaScript 文件。
+- `GET /img/*`：图片、图标、SVG。
+- `GET /background/*`：本地背景图库图片。
+- `GET /favicon.ico`：站点图标。
 
 ### 业务接口
 
-所有业务接口以 `/api/` 开头，请求/响应均为 JSON。
+除特别说明外，业务接口均使用 JSON 请求体和 JSON 响应。
 
 | 方法 | 路径 | 请求体 | 返回 |
 |---|---|---|---|
-| GET | `/api/server` | — | `{ host, port }` |
+| GET | `/api/server` | 无 | 服务器配置 `{ host, port }` |
 | PUT | `/api/server` | `{ host?, port? }` | 合并后的服务器配置 |
-| GET | `/api/ui` | — | UI 配置 |
+| GET | `/api/ui` | 无 | UI 配置 |
 | PUT | `/api/ui` | `{ background?, clock? }` | 合并后的 UI 配置 |
+| GET | `/api/background` | 无 | 本地背景图库列表 `[{ name, path }]` |
 | POST | `/api/upload/background` | `{ filename, data }` | `{ path }` |
-| GET | `/api/search` | — | `{ defaultEngine, newTab, engines }` |
+| GET | `/api/search` | 无 | `{ defaultEngine, newTab, engines }` |
 | PUT | `/api/search` | `{ defaultEngine?, newTab? }` | 合并后的搜索配置 |
-| POST | `/api/search/engines` | `{ title, url, shortcut? }` | 新增引擎（含 id） |
-| DELETE | `/api/search/engines/:id` | — | 被删除的引擎；不存在返回 404 |
-| GET | `/api/bookmarks` | — | 书签数组 |
-| POST | `/api/bookmarks` | `{ name, url }` | 新增书签（含 id） |
-| DELETE | `/api/bookmarks/:id` | — | 被删除的书签；不存在返回 404 |
-| GET | `/api/notes` | — | `{ content, updateAt }` |
+| POST | `/api/search/engines` | `{ title, url, shortcut? }` | 新增的搜索引擎对象 |
+| DELETE | `/api/search/engines/:id` | 无 | 被删除的搜索引擎；不存在返回 404 |
+| GET | `/api/bookmarks` | 无 | 书签数组 |
+| POST | `/api/bookmarks` | `{ name, url }` | 新增书签对象 |
+| DELETE | `/api/bookmarks/:id` | 无 | 被删除的书签；不存在返回 404 |
+| GET | `/api/notes` | 无 | `{ content, updateAt }` |
 | PUT | `/api/notes` | `{ content }` | `{ content, updateAt }` |
-| GET | `/api/system` | — | `{ pid, nodeVersion, uptime, memory, cpu, network }` |
+| GET | `/api/system` | 无 | `{ pid, nodeVersion, memory, cpu, network }` |
 
-#### 背景上传说明
+`GET /api/system` 返回结构：
 
-`POST /api/upload/background` 使用 JSON 传输 base64 图片数据，避免零依赖下手写 multipart 解析。
+```json
+{
+  "pid": 12345,
+  "nodeVersion": "v22.0.0",
+  "memory": {
+    "total": 17179869184,
+    "used": 8589934592,
+    "percent": 50
+  },
+  "cpu": {
+    "usage": 12.3,
+    "cores": 8
+  },
+  "network": {
+    "online": true,
+    "latencyMs": 5
+  }
+}
+```
+
+`GET /api/background` 返回结构：
+
+```json
+[
+  {
+    "name": "background.png",
+    "path": "/background/background.png"
+  }
+]
+```
+
+### 背景上传说明
+
+`POST /api/upload/background` 使用 JSON 传输 base64 图片，避免在零依赖环境中解析 multipart。
 
 ```json
 {
@@ -211,46 +246,29 @@ Node-LocalStartPage/
 }
 ```
 
-- `data` 可以是不带前缀的 base64，也可以是 `FileReader` 生成的完整 Data URL
-- 仅允许常见图片扩展名：`.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.svg`
-- 文件会保存到 `public/img/backgrounds/`，接口返回可访问路径
-- 请求体大小上限为 20MB
+- `data` 可以是不带前缀的 base64，也可以是 `FileReader` 生成的完整 Data URL。
+- 仅支持 `.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.svg`。
+- 上传成功后文件保存在 `public/background/`，返回可访问路径。
+- 请求体大小上限为 20MB。
 
-## 后端设计
+## 后端设计说明
 
-### 请求处理流程
+- `server/main.js` 是启动入口。
+- `server/server.js` 负责创建 HTTP 服务，捕获请求处理异常并统一返回错误。
+- `server/route.js` 是路由入口。以 `/api/` 开头的请求进入 API 路由表，其他请求进入静态资源处理。
+- `server/router.js` 在启动时注册业务路由表，所有接口集中在路由表中声明。
+- `server/modules/` 中的模块按业务划分，负责读取数据文件或计算运行时数据。
+- `server/jsonstore.js` 提供以下能力：
+  - `readJson` / `writeJson`：底层 JSON 文件读取和原子写入。
+  - `list` / `get` / `add` / `update` / `remove`：针对数组型 JSON 数据的集合操作。
+  - `readObject` / `saveObject` / `patchObject`：针对对象型 JSON 配置的读取、覆盖和局部合并。
+- `server/route.js` 使用 `resolveSafePath` 校验静态资源路径，避免目录穿越。
 
-```
-main.js
-  └─ server.js 启动 HTTP 服务
-       └─ route.js 解析请求
-            ├─ /api/*  →  router.js 注册的 API 路由表
-            │             └─ modules/* 业务模块
-            │                   └─ jsonstore.js 读写 JSON
-            └─ 其他路径 → 静态资源（public/ 目录）
-```
+## 当前限制与待改进事项
 
-### jsonstore.js 设计
-
-```
-jsonstore.js
-├── 底层：readJson / writeJson          # 文件读写，写入使用原子写
-├── 集合型 CRUD：list / get / add / update / remove
-│        # 针对 data[listKey] 是数组的文件（如 bookmarks.json）
-└── 对象型操作：readObject / saveObject / patchObject
-         # 针对整个文件就是一个配置对象的文件（如 server.json、ui.json）
-```
-
-## 已知说明与限制
-
-- **搜索执行**：采用前端直连方案，由前端拼接搜索引擎 URL 后跳转，不经过后端接口
-- **系统信息**：Windows 上 `os.loadavg()` 恒为 0，当前 CPU 显示的是简化值；如需真实 CPU 占用，需要后续基于 `process.cpuUsage()` 采样计算
-- **网络延迟**：暂无可靠零依赖探测方案，当前先返回估算值 `0`
-- **编辑能力**：目前书签和搜索引擎支持新增/删除，暂未提供编辑接口；后续可在现有 `jsonstore.js` 的 `update` 基础上扩展
-- **端口修改**：通过设置页修改 host/port 只会保存配置，需要重启服务才能生效
-
-## 待改进事项
-
-1. 背景图片改变还存在问题，后续改为只本地图片模式下只使用指定路径下存放的图片
-2. 系统信息刷新还未实现实时同步，需要改为实时刷新
-3. 时间存在刷新和同步问题，还需更改业务代码
+- 背景图片：本地模式当前只使用 `public/background` 目录中存放的图片，页面也会校验当前背景是否仍指向有效文件。背景图片变更、上传后同步和异常回退等场景仍需继续完善。
+- 系统信息：前端通过定时轮询 `/api/system` 刷新，目前间隔为 2 秒；网络探测结果会缓存 10 秒。若要实现更实时同步，需要改用 Server-Sent Events、WebSocket 或缩短轮询间隔。
+- 时间刷新：时钟已按秒或分钟边界对齐刷新，但基于本地系统时间，尚未与服务器或网络时间做同步。
+- 书签和搜索引擎：目前支持新增和删除，暂未提供编辑接口。
+- 搜索执行：采用前端直接跳转方式，搜索行为不经过后端。
+- 服务器端口：通过设置页保存的 host/port 需要重启服务后才会生效。

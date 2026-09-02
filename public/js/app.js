@@ -3,6 +3,7 @@ import { dom } from './dom.js';
 import {
     renderClock, renderBackground, renderEngineMenu, renderEngineSelect,
     renderEngineSettingsList, renderBookmarks, renderNote, renderSystem,
+    renderBackgroundThumbs,
 } from './render.js';
 
 // * 全局状态
@@ -34,27 +35,68 @@ function setEngine(id) {
 }
 
 // TIPS 数据加载编排
+let clockTimer = null;
+let systemLoading = false;
+
 function tick() {
     renderClock(new Date(), clock);
 }
+
+// 参考 CK/time.js 的对齐逻辑：
+// 显示秒时对齐到下一秒边界；不显示秒时对齐到下一分钟边界，
+// 避免 setInterval 固定间隔造成的累积漂移。
+function scheduleClock() {
+    if (clockTimer) clearTimeout(clockTimer);
+
+    const now = new Date();
+    const delay = clock.showSeconds
+        ? 1000 - now.getMilliseconds()
+        : (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+
+    clockTimer = setTimeout(() => {
+        tick();
+        scheduleClock();
+    }, Math.max(delay, 1));
+}
+
+function startClock() {
+    if (clockTimer) clearTimeout(clockTimer);
+    tick();
+    scheduleClock();
+}
+
 async function loadBookmarks() {
     renderBookmarks(await bookmarksApi.getList());
 }
+
 async function loadSystem() {
-    renderSystem(await systemApi.getInfo());
+    if (systemLoading) return;
+    systemLoading = true;
+    try {
+        const info = await systemApi.getInfo();
+        renderSystem(info);
+    } catch (err) {
+        console.error('系统信息刷新失败:', err);
+    } finally {
+        systemLoading = false;
+    }
 }
+
+
 
 async function init() {
     try {
-        const [ui, sc, notes, sys] = await Promise.all([
+        const [ui, sc, notes, sys, bgs] = await Promise.all([
             uiApi.get(),
             searchApi.getConfig(),
             notesApi.get(),
             systemApi.getInfo(),
+            uiApi.listBackground(),
         ]);
 
         // 背景
         currentBackground = ui.background || {};
+        sanitizeCurrentBackground(bgs);
         renderBackground(currentBackground);
         // 时钟
         clock.format = ui.clock?.format || ui.clock?.forma || '24h';
@@ -76,9 +118,8 @@ async function init() {
         console.error('初始化失败:', err);
     }
 
-    tick();
-    setInterval(tick, 1000);
-    setInterval(loadSystem, 5000);
+    startClock();
+    setInterval(loadSystem, 2000);
 }
 
 // TIPS 搜索引擎下拉
@@ -119,15 +160,116 @@ dom.searchInput?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') doSearch();
 });
 
+// 快捷键录制
+const shortcutRecorder = { active: false, input: null };
+const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta']);
+
+const KEY_DISPLAY = {
+    ' ': 'Space',
+    Enter: 'Enter',
+    Tab: 'Tab',
+    Backspace: 'Backspace',
+    Delete: 'Delete',
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+    CapsLock: 'CapsLock',
+};
+
+// 将 keydown 事件格式化为 "Ctrl + Shift + K" 形式
+function formatShortcut(event) {
+    const parts = [];
+    if (event.ctrlKey) parts.push('Ctrl');
+    if (event.altKey) parts.push('Alt');
+    if (event.shiftKey) parts.push('Shift');
+    if (event.metaKey) parts.push('Win');
+
+    let key = event.key;
+    if (/^[a-z]$/.test(key)) key = key.toUpperCase();
+    if (KEY_DISPLAY[key]) key = KEY_DISPLAY[key];
+
+    parts.push(key);
+    return parts.join(' + ');
+}
+
+// 快捷键规范化: 去除空格和大写，用于比较
+function normalizeShortcut(str) {
+    return String(str || '').replace(/\s+/g, '').toUpperCase();
+}
+
+// 页面内置保留键，不可被引擎占用
+const RESERVED_SHORTCUTS = new Set(['/', 'ESC', 'CTRL+BACKSPACE']);
+
+function startRecorderShortcut(input) {
+    shortcutRecorder.active = true;
+    shortcutRecorder.input = input;
+    input.value = '';
+    input.placeholder = '按下快捷键... (ESC取消)';
+    input.classList.add('recording');
+    input.focus();
+}
+
+function stopRecorderShortcut(cancel = false) {
+    if (!shortcutRecorder.active) return;
+    shortcutRecorder.active = false;
+    const input = shortcutRecorder.input;
+    input?.classList.remove('recording', 'conflict');
+    if (cancel) input.value = '';
+    input.placeholder = '点击后按下快捷键 (ESC取消)';
+    shortcutRecorder.input = null;
+}
+
 // TIPS 键盘快捷键
 document.addEventListener('keydown', (event) => {
+    // 录制模式: 优先拦截所有按键
+    if (shortcutRecorder.active) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (event.key === 'Escape') { // ESC 取消录制
+            stopRecorderShortcut(true);
+            return;
+        }
+        if (MODIFIER_KEYS.has(event.key)) return; // 单独按 Ctrl/Alt/Shift 不做记录，等待组合
+
+        const combo = formatShortcut(event);
+        const normalized = normalizeShortcut(combo);
+
+        // 保留键不可占用
+        if (RESERVED_SHORTCUTS.has(normalized)) {
+            shortcutRecorder.input.value = '';
+            shortcutRecorder.input.placeholder = `[${combo}] 是页面保留快捷键，请换一个 (ESC取消)`;
+            return;
+        }
+
+        // 去重: 不允许设置已被占用的快捷键 (规范化比较，兼容空格/大小写差异)
+        if (engines.some((e) => normalizeShortcut(e.shortcut) === normalized)) {
+            shortcutRecorder.input.value = '';
+            shortcutRecorder.input.placeholder = `[${combo}] 已被使用，请重新按下 (ESC取消)`;
+            shortcutRecorder.input.classList.add('conflict');
+            return; // 保持录制状态，等待用户换一个组合
+        }
+
+        shortcutRecorder.input.value = combo;
+        shortcutRecorder.input.classList.remove('conflict');
+        stopRecorderShortcut();
+        return;
+    }
+
     const tag = event.target.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || event.target.isContentEditable;
 
     // Esc 关闭引擎下拉
-    if (event.key === 'Escape') closeEngineMenu();
+    //TIPS 保留键
+    if (event.key === 'Escape') {
+        closeEngineMenu();
+        return;
+    }
 
     // '/' 聚焦搜索框（输入状态下不触发）
+    //TIPS 保留键
     if (event.key === '/' && !typing) {
         event.preventDefault();
         dom.searchInput?.focus();
@@ -135,17 +277,20 @@ document.addEventListener('keydown', (event) => {
     }
 
     // Ctrl + Backspace 清空当前聚焦的输入框
+    //TIPS 保留键
     if (event.key === 'Backspace' && event.ctrlKey && typing) {
         event.preventDefault();
         event.target.value = '';
         return;
     }
 
-    // Alt + 数字 切换搜索引擎（只用本地状态，不调接口）
-    if (event.altKey && /^[0-9]$/.test(event.key) && !typing) {
-        const engine = engines[Number(event.key) - 1];
-        if (engine) {
-            setEngine(engine.id);
+    // 引擎快捷键: 按配置的 shortcut 值匹配 (输入状态下不触发)
+    if (!typing) {
+        const combo = normalizeShortcut(formatShortcut(event));
+        const matched = engines.find((e) => normalizeShortcut(e.shortcut) === combo);
+        if (matched) {
+            event.preventDefault();
+            setEngine(matched.id);
             closeEngineMenu();
         }
     }
@@ -185,97 +330,180 @@ const saveNote = debounce(async () => {
 });
 dom.noteInput?.addEventListener('input', saveNote);
 
-// TIPS 背景弹窗
+// TIPS 更换背景
+let bgType = 'local'; // 当前选项卡: local | remote
+let bgLocalList = []; // 本地图库列表
+let selectedBgPath = ''; // 当前选中的本地图片路径
 let backgroundSnapshot = null;
-let backgroundPreviewPath = '';
 
-function getBackgroundSettings() {
+function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+function getBgAdjust() {
     return {
-        type: dom.backgroundType?.value || 'local',
-        path: backgroundPreviewPath || dom.backgroundPath?.value.trim() || '',
         blur: Number(dom.backgroundBlur?.value || 0),
         brightness: Number(dom.backgroundBrightness?.value || 1),
     };
 }
-function syncBackgroundPreview() {
-    renderBackground(getBackgroundSettings());
+
+function syncBgAdjustLabels() {
     dom.backgroundBlurValue.textContent = `${dom.backgroundBlur.value}px`;
     dom.backgroundBrightnessValue.textContent = `${Math.round(dom.backgroundBrightness.value * 100)}%`;
 }
-function updateBackgroundPathControl() {
-    const isLocal = dom.backgroundType?.value === 'local';
-    dom.backgroundPath.readOnly = isLocal;
-    dom.backgroundPath.placeholder = isLocal ? '点击选择本地图片' : '例如：https://example.com/background.jpg';
-    dom.backgroundPath.title = isLocal ? '点击选择本地图片' : '输入图片链接';
+
+// TIPS 复用图库的提示元素（#bgThumbEmpty）做临时提示
+let bgHintTimer = null;
+function showBgHint(text) {
+    clearTimeout(bgHintTimer);
+    dom.bgThumbEmpty.hidden = false;
+    dom.bgThumbEmpty.textContent = text;
+    bgHintTimer = setTimeout(() => {
+        if (bgLocalList.length) {
+            dom.bgThumbEmpty.hidden = true; // 图库有图 → 恢复隐藏
+        } else {
+            dom.bgThumbEmpty.textContent = '图库为空，请先上传图片'; // 图库空 → 恢复原文案
+        }
+    }, 2000);
 }
+
+// TIPS 预览: 本地用选中图，网络用 URL，没图时只应用模糊/亮度
+function previewBackground() {
+    const adjust = getBgAdjust();
+    const path = bgType === 'local' ? selectedBgPath : dom.backgroundUrl.value.trim();
+    renderBackground(path ? { ...adjust, path } : adjust);
+}
+
+// TIPS 选项卡切换
+function switchBgTab(type) {
+    bgType = type;
+    dom.bgTabs.forEach((tab) => {
+        const active = tab.dataset.bgtype === type;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+    });
+    dom.bgLocalView.hidden = type !== 'local';
+    dom.bgRemoteView.hidden = type !== 'remote';
+    if (type === 'local' && bgLocalList.length === 0) loadBgLibrary();
+}
+dom.bgTabs.forEach((tab) => {
+    tab.addEventListener('click', () => switchBgTab(tab.dataset.bgtype));
+});
+
+// TIPS 加载本地图库
+async function loadBgLibrary() {
+    try {
+        bgLocalList = await uiApi.listBackground();
+    } catch (err) {
+        bgLocalList = [];
+        console.error('加载背景图库失败:', err);
+    }
+    renderBackgroundThumbs(bgLocalList, currentBackground.path);
+}
+
+// TIPS 校验当前背景是否仍指向有效的图库文件，无效则回退默认背景
+function sanitizeCurrentBackground(list) {
+    if (currentBackground.type === 'local' && currentBackground.path &&
+        !list.some((i) => i.path === currentBackground.path)) {
+        currentBackground = { ...currentBackground, path: '' };
+        renderBackground(currentBackground);
+    }
+}
+
+// TIPS 点击缩略图: 选中 + 预览
+dom.bgThumbList?.addEventListener('click', (event) => {
+    const thumb = event.target.closest('.bg-thumb');
+    if (!thumb) return;
+    selectedBgPath = thumb.dataset.path;
+    renderBackgroundThumbs(bgLocalList, selectedBgPath); // 重渲染高亮选中
+    previewBackground();
+});
+
+// TIPS 上传图片到图库
+dom.bgUploadBtn?.addEventListener('click', () => dom.backgroundFile?.click());
+dom.backgroundFile?.addEventListener('change', async () => {
+    const file = dom.backgroundFile.files?.[0];
+    if (!file) return;
+    try {
+        const dataUrl = await readFileAsDataUrl(file);
+        const res = await uiApi.uploadBackground(file.name, dataUrl);
+        dom.backgroundFile.value = '';
+        await loadBgLibrary();
+        selectedBgPath = res.path; // 上传后自动选中
+        renderBackgroundThumbs(bgLocalList, selectedBgPath);
+        previewBackground();
+    } catch (err) {
+        console.error('上传背景失败: ', err);
+    }
+});
+
+// TIPS 打开弹窗
 dom.bgSettingBtn?.addEventListener('click', () => {
-    backgroundSnapshot = getBackgroundSettings();
-    updateBackgroundPathControl();
+    backgroundSnapshot = { ...currentBackground, ...getBgAdjust() };
+
+    dom.backgroundBlur.value = currentBackground.blur ?? 0;
+    dom.backgroundBrightness.value = currentBackground.brightness ?? 1;
+    syncBgAdjustLabels();
+
+    const savedType = currentBackground.type === 'remote' ? 'remote' : 'local';
+    selectedBgPath = currentBackground.type === 'local' ? (currentBackground.path || '') : '';
+    dom.backgroundUrl.value = currentBackground.type === 'remote' ? (currentBackground.path || '') : '';
+
+    switchBgTab(savedType);
     dom.backgroundDialog?.showModal();
 });
+
+// TIPS 关闭/取消
 dom.backgroundDialog?.addEventListener('click', (event) => {
     if (event.target === dom.backgroundDialog) dom.backgroundDialog.close();
 });
 dom.closeBackgroundDialog?.addEventListener('click', () => dom.backgroundDialog?.close());
 dom.cancelBackgroundDialog?.addEventListener('click', () => {
-    if (backgroundSnapshot) renderBackground(backgroundSnapshot);
+    if (backgroundSnapshot) renderBackground(backgroundSnapshot);   // 还原
     dom.backgroundDialog?.close();
 });
-[dom.backgroundType, dom.backgroundPath, dom.backgroundBlur, dom.backgroundBrightness].forEach((control) => {
-    control?.addEventListener('input', syncBackgroundPreview);
-    control?.addEventListener('change', syncBackgroundPreview);
-});
-dom.backgroundPath?.addEventListener('click', () => {
-    if (dom.backgroundType?.value === 'local') dom.backgroundFile?.click();
-});
-dom.backgroundType?.addEventListener('change', () => {
-    backgroundPreviewPath = '';
-    dom.backgroundPath.value = '';
-    updateBackgroundPathControl();
-    syncBackgroundPreview();
-});
-dom.backgroundFile?.addEventListener('change', () => {
-    const file = dom.backgroundFile.files?.[0];
-    if (!file) return;
-    backgroundPreviewPath = URL.createObjectURL(file);
-    dom.backgroundPath.value = file.name;
-    renderBackground({ ...getBackgroundSettings(), path: backgroundPreviewPath });
-    dom.backgroundBlurValue.textContent = `${dom.backgroundBlur.value}px`;
-    dom.backgroundBrightnessValue.textContent = `${Math.round(dom.backgroundBrightness.value * 100)}%`;
-});
-updateBackgroundPathControl();
 
-// 背景应用（保存到后端）
+// TIPS 模糊/亮度实时预览
+[dom.backgroundBlur, dom.backgroundBrightness].forEach((control) => {
+    control?.addEventListener('input', () => {
+        syncBgAdjustLabels();
+        previewBackground();
+    });
+});
+
+// TIPS 应用 (保存到后端)
 dom.backgroundForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const type = dom.backgroundType.value;
-    const file = dom.backgroundFile.files?.[0];
-    let path = currentBackground.path || '';
 
-    if (type === 'local' && file) {
-        const dataUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-        });
-        const res = await uiApi.uploadBackground(file.name, dataUrl);
-        path = res.path;
-    } else if (type === 'remote') {
-        path = dom.backgroundPath.value.trim();
+    const adjust = getBgAdjust();
+    let type = bgType;
+    let path = '';
+
+    if (type === 'local') {
+        if (selectedBgPath) {
+            path = selectedBgPath;
+        }
+        else if (currentBackground.type === 'local') {
+            path = currentBackground.path || '';
+            if (!path) return;
+        } else {
+            showBgHint('请先点击选择一张背景图');
+            return;
+        }
+    } else {
+        path = dom.backgroundUrl.value.trim();
+        if (!path) return;
     }
 
-    const settings = {
-        type,
-        path,
-        blur: Number(dom.backgroundBlur.value),
-        brightness: Number(dom.backgroundBrightness.value),
-    };
+    const settings = { type, path, blur: adjust.blur, brightness: adjust.brightness };
     currentBackground = settings;
     await uiApi.update({ background: settings });
     renderBackground(settings);
-    dom.backgroundFile.value = '';
-    backgroundPreviewPath = '';
     dom.backgroundDialog.close();
 });
 
@@ -332,7 +560,7 @@ dom.settingsForm?.addEventListener('submit', async (event) => {
     await searchApi.updateConfig({ defaultEngine, newTab: searchNewTab });
     setEngine(defaultEngine);
 
-    tick();
+    startClock();
     dom.settingsDialog.close();
 });
 
@@ -375,6 +603,15 @@ dom.engineSettingsList?.addEventListener('click', async (event) => {
     renderEngineSelect(engines, dom.settingsDefaultEngine.value);
     renderEngineSettingsList(engines);
 });
+// 点击快捷键框进入录制
+dom.newEngineShortcut?.addEventListener('click', () => {
+    if (shortcutRecorder.active) return;
+    startRecorderShortcut(dom.newEngineShortcut);
+});
+// 失焦取消录制 (防止卡在录制状态)
+dom.newEngineShortcut?.addEventListener('blur', () => stopRecorderShortcut(true));
+// 弹窗关闭时兜底退出录制 (点遮罩/取消按钮关闭弹窗时)
+dom.settingsDialog?.addEventListener('close', () => stopRecorderShortcut(true));
 
 // TODO 启动
 init();

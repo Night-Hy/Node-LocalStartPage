@@ -87,6 +87,13 @@ const routes = [
         }
     },
 
+    // 本地背景图库列表
+    {
+        method: 'GET', path: '/api/background', handler: async (req, res) => {
+            json(res, 200, await uiApi.listBackground());
+        }
+    },
+
     // 背景图片上传 (base64 JSON，体积限制放大到 20MB)
     {
         method: 'POST', path: '/api/upload/background', handler: async (req, res) => {

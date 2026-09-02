@@ -33,10 +33,10 @@
       "shortcut": "Alt + 5"
     },
     {
+      "id": "6",
       "title": "知乎",
       "url": "http://www.test.com/q=?",
-      "shortcut": "Alt+6",
-      "id": 6
+      "shortcut": "Alt + 6"
     }
   ]
 }

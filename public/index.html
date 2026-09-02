@@ -118,9 +118,8 @@
                     <ul class="sys-list">
                         <li>
                             <div class="sys-row">
-                                <!-- `PID: ${process.pid} | Node ${process.version} | 已运行 ${Math.floor(process.uptime())}s` -->
                                 <span>进程</span>
-                                <em id="sysUptime">null</em>
+                                <em id="sysProcess">PID -- | Node --</em>
                             </div>
                         </li>
                         <li>
@@ -134,7 +133,7 @@
                         </li>
                         <li>
                             <div class="sys-row">
-                                <span>CPU 负载</span>
+                                <span>CPU 使用率</span>
                                 <em id="sysCpu">0%</em>
                             </div>
                             <div class="sys-bar">
@@ -198,19 +197,36 @@
                 </svg>
             </button>
         </div>
+        <!-- 选项卡: 本地图片 | 网络图片 -->
+        <div class="bg-tabs" role="tablist" aria-label="背景来源">
+            <button type="button" class="bg-tab active" data-bgtype="local" role="tab"
+                aria-selected="true">本地图片</button>
+            <button type="button" class="bg-tab" data-bgtype="remote" role="tab" aria-selected="false">网络图片</button>
+        </div>
         <form id="backgroundForm">
-            <label class="dialog-field">
-                <span>背景类型</span>
-                <select class="dialog-select" id="backgroundType">
-                    <option value="local">本地图片</option>
-                    <option value="remote">网络图片</option>
-                </select>
-            </label>
-            <label class="dialog-field">
-                <span>图片路径</span>
-                <input type="text" id="backgroundPath" placeholder="点击选择本地图片" autocomplete="off" readonly>
+            <!-- 本地: 缩略图横向列表 + 上传按钮 -->
+            <div class="bg-local-view">
+                <div class="bg-thumb-list" id="bgThumbList"></div>
+                <p class="bg-thumb-empty" id="bgThumbEmpty" hidden>图库为空，请先上传图片</p>
+                <button type="button" class="btn-ghost bg-upload-btn" id="bgUploadBtn">
+                    <svg class="icon" width="15" height="15" aria-hidden="true">
+                        <use href="./img/icons.svg#plus"></use>
+                    </svg>
+                    上传背景图片
+                </button>
                 <input type="file" id="backgroundFile" accept="image/*" hidden>
-            </label>
+            </div>
+
+            <!-- 网络: URL 输入 -->
+            <div class="bg-remote-view" hidden>
+                <label class="dialog-field">
+                    <span>图片链接</span>
+                    <input type="url" id="backgroundUrl" placeholder="https://example.com/background.jpg"
+                        autocomplete="off">
+                </label>
+            </div>
+
+            <!-- 模糊 / 亮度 (两种类型公用) -->
             <label class="range-field">
                 <span>模糊 <output id="backgroundBlurValue">0px</output></span>
                 <input type="range" id="backgroundBlur" min="0" max="20" step="1" value="0">
@@ -219,6 +235,7 @@
                 <span>亮度 <output id="backgroundBrightnessValue">100%</output></span>
                 <input type="range" id="backgroundBrightness" min="0.3" max="1.5" step="0.05" value="1">
             </label>
+
             <div class="dialog-actions">
                 <button class="btn-ghost" id="cancelBackgroundDialog" type="button">取消</button>
                 <button class="btn-primary" type="submit">应用</button>

@@ -52,7 +52,7 @@ export async function add(filename, listKey, item) {
     const arr = Array.isArray(data[listKey]) ? data[listKey] : [];
     const ids = arr.map(i => Number(i.id)).filter(n => Number.isFinite(n));
     const id = ids.length ? Math.max(...ids) + 1 : 1;
-    const newItem = { ...item, id };
+    const newItem = { id, ...item };
     arr.push(newItem);
     data[listKey] = arr;
     await writeJson(filename, data);

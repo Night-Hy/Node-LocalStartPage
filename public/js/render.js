@@ -5,7 +5,7 @@ const pad = (n) => String(n).padStart(2, '0');
 // TIPS 时钟
 export function renderClock(now, { format = '24h', showSeconds = false, showDate = true } = {}) {
     let h = now.getHours();
-    const suffix = format === '12h' ? (h >= 12 ? 'PM' : 'AM') : '';
+    const suffix = format === '12h' ? (h >= 12 ? ' 下午' : ' 上午') : '';
     if (format === '12h') h = h % 12 || 12;
     const sec = showSeconds ? ':' + pad(now.getSeconds()) : '';
     dom.clock.textContent = `${pad(h)}:${pad(now.getMinutes())}${sec}${suffix}`;
@@ -18,11 +18,33 @@ export function renderClock(now, { format = '24h', showSeconds = false, showDate
     }
 }
 
-// TIPS 时钟
+// TIPS 背景图
 export function renderBackground(settings = {}) {
     if (!dom.bg) return;
     if (settings.path) dom.bg.style.backgroundImage = `url("${settings.path.replaceAll('"', '%22')}")`;
     dom.bg.style.filter = `blur(${settings.blur ?? 0}px) brightness(${settings.brightness ?? 1})`;
+}
+
+// TIPS 本地背景缩略图横向列表
+export function renderBackgroundThumbs(list, selectedPath) {
+    dom.bgThumbList.innerHTML = '';
+    dom.bgThumbEmpty.hidden = list.length > 0;
+
+    for (const item of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bg-thumb' + (item.path === selectedPath ? ' selected' : '');
+        btn.dataset.path = item.path;
+        btn.title = item.name;
+
+        const img = document.createElement('img');
+        img.src = item.path;
+        img.alt = item.name;
+        img.loading = 'lazy';
+
+        btn.appendChild(img);
+        dom.bgThumbList.appendChild(btn);
+    }
 }
 
 // TIPS 搜索引擎菜单
@@ -104,12 +126,15 @@ export function renderNote(content) {
 
 // TIPS 系统信息
 export function renderSystem(info) {
-    dom.sysUptime.textContent = `PID ${info.pid} | Node ${info.nodeVersion} | 已运行 ${info.uptime}s`;
-    const mem = info.memory.percent;
+    dom.sysProcess.textContent = `PID ${info.pid} | Node ${info.nodeVersion}`;
+    const mem = info.memory?.percent ?? 0;
     dom.sysMemory.textContent = mem + '%';
-    dom.barMemory.style.width = Math.min(mem, 100) + '%';
-    const cpu = info.cpu.load;
+    dom.barMemory.style.width = Math.min(Math.max(mem, 0), 100) + '%';
+    const cpu = info.cpu?.usage ?? info.cpu?.load ?? 0;
     dom.sysCpu.textContent = cpu + '%';
-    dom.barCpu.style.width = Math.min(cpu, 100) + '%';
-    dom.sysNetwork.textContent = info.network.online ? `在线 · ${info.network.latencyMs}ms` : '离线';
+    dom.barCpu.style.width = Math.min(Math.max(cpu, 0), 100) + '%';
+    const online = !!info.network?.online;
+    const latency = Number(info.network?.latencyMs) || 0;
+    dom.sysNetwork.textContent = online ? `在线 · ${latency}ms` : '离线';
+    dom.barNetwork.style.width = online ? `${Math.min(Math.max(latency, 1), 100)}%` : '0%';
 }

@@ -48,6 +48,7 @@ export const searchApi = {
 export const uiApi = {
     get: () => http.get('/ui'),
     update: (patch) => http.put('/ui', patch),
+    listBackground: () => http.get('/background'),
     // filename 文件名; data: FileReader 读出的 data URL (后端自动去前缀)
     uploadBackground: (filename, data) => http.post('/upload/background', { filename, data }),
 };
