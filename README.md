@@ -40,6 +40,55 @@ npm run dev
 
 若需要局域网访问，可修改 `server/data/server.json` 中的 `host` 为 `0.0.0.0`，然后重启服务。
 
+## 自包含发布（Windows 免安装 Node）
+
+项目零依赖，只需把 Node.js 运行时和源码一起发布。发布目录结构如下：
+
+```
+NodeLocalStartPage/
+├─ Launcher.exe       # 双击启动；后台调用 node.exe，无 cmd 窗口，带系统托盘
+├─ node.exe           # Node.js Windows 运行时（官方 zip 中的单文件即可）
+├─ app.ico            # 可选：系统托盘图标（.ico 格式）
+├─ package.json
+├─ README.md
+├─ server/            # 后端源码和数据（运行时可读写）
+└─ public/            # 前端静态资源
+```
+
+打包脚本已内置：
+
+```powershell
+# 方式一：自动使用当前 PATH 中的 node.exe（开发环境已装 Node 时）
+npm run pack
+
+# 方式二：指定从 Node.js 官方 Windows zip 解压出的 node.exe（推荐用于正式发布）
+powershell -ExecutionPolicy Bypass -File scripts\pack.ps1 -NodeExe C:\path\to\node-v22.20.0-win-x64\node.exe
+```
+
+脚本会生成：
+
+- `dist/NodeLocalStartPage/`：可直接拷贝到目标 Windows 机器运行的目录
+- `dist/NodeLocalStartPage.zip`：可选的压缩包
+
+在目标机器上无需安装 Node.js，双击 `Launcher.exe` 后：
+
+- 不会显示 cmd 窗口；
+- 服务会在后台启动；
+- 系统托盘会出现图标；
+- 不会自动打开浏览器页面；需要打开时，右键托盘选择“打开主页”。
+
+右键托盘图标可以：
+
+- `打开主页`：打开浏览器访问首页
+- `打开控制台`：打开一个跟随 `server.log` 的控制台窗口；关闭它不会停止 Node.js 服务；如果已打开，右侧会显示 `√`
+- `开机自启`：开启后右侧显示 `√`，Windows 登录时自动启动
+- `退出`：退出并停止后台服务
+
+系统托盘图标使用项目根目录下的 `app.ico`。如果没有 `app.ico`，会使用 Windows 默认图标。
+
+> 注意：`server/data` 中的 JSON 文件是运行时数据，请确保部署目录可写；如果部署到 `C:\Program Files` 等受限目录，需要以管理员身份运行或改用普通用户可写目录。
+
+
 ## 项目结构
 
 - `package.json`：项目配置与启动脚本。
@@ -81,6 +130,9 @@ npm run dev
     - `background.png`：默认背景图，当未配置背景路径时作为 CSS 兜底。
     - `favicon.ico`：站点图标。
     - `icons.svg`：SVG 图标雪碧图。
+- `scripts/`：自包含发布脚本与 Launcher 源码。
+  - `pack.ps1`：生成 `dist/NodeLocalStartPage` 发布目录和可选 zip。
+  - `Launcher.cs`：`Launcher.exe` 的 C# 源码，编译后调用同目录 `node.exe` 启动项目。
 
 ## 数据文件说明
 

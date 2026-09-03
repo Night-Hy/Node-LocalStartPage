@@ -1,0 +1,12 @@
+# 忽略 Node.js 运行环境
+node.exe
+
+# 忽略启动器
+#Launcher.exe
+
+# 忽略常见的依赖和临时文件
+node_modules/
+*.log
+.DS_Store
+dist/
+scripts/

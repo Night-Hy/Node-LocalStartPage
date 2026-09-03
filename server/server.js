@@ -39,6 +39,36 @@ export function sendError(res, err) {
     res.end(body);
 }
 
+// 请求日志
+function pad2(n) {
+    return String(n).padStart(2, '0');
+}
+
+const METHOD_W = 7;   // 方法列宽：GET/POST/PUT/DELETE 都在 3~6 字符内，留 1 空格
+const PATH_W = 40;    // 路径列宽：超过的部分截断加省略号，避免撑坏对齐
+function logRequest(req, res) {
+    const now = new Date();
+    const stamp = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
+    // 方法列：右补空格到 METHOD_W（GET→"GET    "、POST→"POST   "），使 "->" 对齐
+    const method = (req.method || 'GET').toUpperCase().padEnd(METHOD_W);
+
+    // 路径列：先去掉查询串/解码，再补空格到 PATH_W（超长截断）
+    let path;
+    try {
+        path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch {
+        path = req.url || '/';
+    }
+    const pathCol = path.length > PATH_W
+        ? path.slice(0, PATH_W - 1) + '…'
+        : path.padEnd(PATH_W);
+
+    res.on('finish', () => {
+        console.log(`[${stamp}] ${method}-> ${pathCol} ${res.statusCode}`);
+    });
+}
+
 /**
  * 启动 HTTP 服务器
  * 每个请求交给 route.js 的 handleRequest 处理；异常统一由 sendError 兜底
@@ -46,6 +76,7 @@ export function sendError(res, err) {
  */
 export function startServer(port, host) {
     const server = http.createServer(async (req, res) => {
+        logRequest(req, res);
         try {
             await handleRequest(req, res);
         } catch (err) {
